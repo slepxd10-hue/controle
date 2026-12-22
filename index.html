@@ -177,13 +177,14 @@ function lerTexto(linhas){var v=null,alt=0,data=null,tudo="";
 function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
 $("lp").onclick=function(){$("arq").click()};
 $("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
-  carregar().then(function(){return Tesseract.createWorker("por")}).then(function(w){return w.recognize(f).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
+  var etapa="baixando o leitor";
+  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return w.recognize(f).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
   .then(function(res){var x=lerTexto(res.data.lines);
     if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários.";return}
     setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
     var rep=S.data.some(function(e){return e.t=="ganho"&&e.d==$("dt").value});
     msg.textContent="Li "+brl(x.v)+(x.d?" do dia "+x.d.split("-").reverse().join("/"):" (confira a data)")+". Confira o app e toque em Salvar."+(rep?" Atenção: já existe ganho salvo nesse dia.":"")})
-  .catch(function(){msg.textContent="Não consegui ler. Confira a internet e tente de novo."})
+  .catch(function(e){msg.textContent="Não consegui ler. Etapa: "+etapa+". Erro: "+((e&&(e.message||e.type))||String(e))})
   .then(function(){$("lp").disabled=false})};
 $("pv").onclick=function(){off--;render()};$("nx").onclick=function(){off++;render()};
 $("mpv").onclick=function(){moff--;render()};$("mnx").onclick=function(){moff++;render()};
