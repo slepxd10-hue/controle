@@ -65,6 +65,8 @@ nav button.on{color:var(--ac)}
 <h1 id="ftit">Novo lançamento</h1>
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
+  <button id="lp" type="button" style="margin-top:10px">📷 Ler print da 99 ou iFood</button><input id="arq" type="file" accept="image/*" class="hide">
+  <p id="lpm" class="mut" style="margin:6px 0 0"></p>
   <label>Valor (R$)</label>
   <input id="val" type="number" inputmode="decimal" step="0.01" placeholder="0,00">
   <div id="catw" class="hide"><label>Categoria</label>
@@ -153,7 +155,7 @@ function medias(a){var d={},km=0,h=0,gk=0,gh=0;
   Object.keys(d).forEach(function(k){var x=d[k];if(x.k){km+=x.k;gk+=x.g}if(x.h){h+=x.h;gh+=x.g}});
   return {km:km,h:h,pk:km?brl(gk/km):"—",ph:h?brl(gh/h):"—"}}
 function tempo(h){var m=Math.round(h*60);return Math.floor(m/60)+"h"+p2(m%60)}
-function fim(){edit=null;$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
+function fim(){edit=null;$("lpm").textContent="";$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
 function setTipo(t){tipo=t;$("bg").className="g"+(t=="ganho"?" on":"");$("bs").className="s"+(t=="gasto"?" on":"");
   $("catw").className=t=="gasto"?"":"hide";$("kmw").className=t=="ganho"?"":"hide"}
 $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo("gasto")};
@@ -164,6 +166,25 @@ $("add").onclick=function(){
   save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
 $("canc").onclick=fim;
+var MS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+/* o total do dia é o valor com a letra mais alta do print */
+function lerTexto(linhas){var v=null,alt=0,data=null,tudo="";
+  linhas.forEach(function(l){tudo+=l.text+" ";var re=/R\s?[$S]\s?(\d{1,3}(?:\.\d{3})*,\d{2})/g,m,h=l.bbox.y1-l.bbox.y0;
+    while((m=re.exec(l.text))){if(h>alt){alt=h;v=parseFloat(m[1].replace(/\./g,"").replace(",","."))}}});
+  var d=tudo.toLowerCase().match(/(\d{1,2}) de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/);
+  if(d){var x=new Date(new Date().getFullYear(),MS.indexOf(d[2]),+d[1],12);if(x>new Date(Date.now()+864e5))x.setFullYear(x.getFullYear()-1);data=iso(x)}
+  return {v:v,d:data}}
+function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
+$("lp").onclick=function(){$("arq").click()};
+$("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
+  carregar().then(function(){return Tesseract.createWorker("por")}).then(function(w){return w.recognize(f).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
+  .then(function(res){var x=lerTexto(res.data.lines);
+    if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários.";return}
+    setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
+    var rep=S.data.some(function(e){return e.t=="ganho"&&e.d==$("dt").value});
+    msg.textContent="Li "+brl(x.v)+(x.d?" do dia "+x.d.split("-").reverse().join("/"):" (confira a data)")+". Confira o app e toque em Salvar."+(rep?" Atenção: já existe ganho salvo nesse dia.":"")})
+  .catch(function(){msg.textContent="Não consegui ler. Confira a internet e tente de novo."})
+  .then(function(){$("lp").disabled=false})};
 $("pv").onclick=function(){off--;render()};$("nx").onclick=function(){off++;render()};
 $("mpv").onclick=function(){moff--;render()};$("mnx").onclick=function(){moff++;render()};
 $("smeta").onclick=function(){var t=$("meta").value.trim().replace(/[R$\s]/g,"");
