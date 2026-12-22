@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#f3f5f7;--card:#fff;--tx:#1b1f24;--mut:#6b7380;--ac:#1f7a4d;--rd:#c0392b;--bd:#e3e6ea;--bl:#2563eb}
+:root{--bg:#f3f5f7;--card:#fff;--tx:#1b1f24;--mut:#6b7380;--ac:#0b6b4f;--rd:#c0392b;--bd:#e3e6ea;--bl:#2563eb}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1317;--card:#1a1f26;--tx:#eef1f4;--mut:#98a1ad;--ac:#3fbf84;--rd:#ef6b5b;--bd:#2a313a;--bl:#6c9bff}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -45,23 +45,36 @@ textarea{min-height:110px;font-size:12px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}
 nav button{border:0;border-radius:0;background:none;padding:14px 4px;font-size:13px;color:var(--mut)}
 nav button.on{color:var(--ac)}
+.hero{background:#0b3d30;color:#fff;border:0}
+.hero .big{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.hero .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:15px;font-weight:700}
+.hero small{display:block;font-weight:400;font-size:12px;color:#a9d5c5}
+.ch{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mut)}
+.ch div div{height:110px;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.ch i{width:9px;border-radius:3px 3px 0 0;background:var(--ac)}.ch i+i{background:var(--rd)}
+.it button{margin-left:4px}.it>span:first-child{flex:1}
+:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
 
 <section id="v-add">
-<h1>Novo lançamento</h1>
+<div class="card hero" id="hoje"></div>
+<h1 id="ftit">Novo lançamento</h1>
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
   <label>Valor (R$)</label>
   <input id="val" type="number" inputmode="decimal" step="0.01" placeholder="0,00">
   <div id="catw" class="hide"><label>Categoria</label>
     <select id="cat"><option>Combustível</option><option>Alimentação</option><option>Manutenção</option><option>Aluguel do veículo</option><option>Lavagem</option><option>Outros</option></select></div>
-  <div id="kmw"><label>Km rodados (opcional)</label><input id="km" type="number" inputmode="decimal" placeholder="0"></div>
+  <div id="kmw"><label>App</label><select id="plat"><option>99Moto</option><option>iFood</option><option>Outro</option></select>
+  <label>Km rodados (opcional)</label><input id="km" type="number" inputmode="decimal" placeholder="0">
+  <label>Tempo trabalhado (opcional)</label><div class="row"><input id="hh" type="number" inputmode="numeric" min="0" placeholder="Horas"><input id="mm" type="number" inputmode="numeric" min="0" max="59" placeholder="Minutos"></div></div>
   <label>Data</label><input id="dt" type="date">
   <label>Observação (opcional)</label><input id="obs" type="text" maxlength="60">
   <button id="add" class="pri" type="button">Salvar</button>
+  <button id="canc" class="hide" type="button" style="margin-top:8px">Cancelar edição</button>
   <p id="ok" class="mut hide" style="margin:8px 0 0">Salvo ✓</p>
 </div>
 </section>
@@ -73,6 +86,8 @@ nav button.on{color:var(--ac)}
   <div class="tot"><div><small>Ganhos</small><b id="tg" class="pos"></b></div><div><small>Gastos</small><b id="ts" class="neg"></b></div><div><small>Líquido</small><b id="tl"></b></div></div>
   <div id="metaw" class="hide" style="margin-top:12px"><div class="kv" style="padding:0"><span class="mut">Meta da semana</span><span class="mut" id="metat"></span></div><div class="bar"><i id="metab"></i></div></div>
 </div>
+<div class="card"><h2>Ganhos (verde) e gastos (vermelho)</h2><div class="ch" id="chart"></div></div>
+<div class="card" id="wstats"></div>
 <div class="card" id="days"></div>
 <div class="card"><h2>Lançamentos da semana</h2><div id="list"></div></div>
 </section>
@@ -84,6 +99,7 @@ nav button.on{color:var(--ac)}
   <div class="tot"><div><small>Ganhos</small><b id="mg" class="pos"></b></div><div><small>Gastos</small><b id="ms" class="neg"></b></div><div><small>Líquido</small><b id="ml"></b></div></div>
 </div>
 <div class="card" id="mstats"></div>
+<div class="card"><h2>Ganhos por app</h2><div id="mapps"></div></div>
 <div class="card"><h2>Gastos por categoria</h2><div id="mcats"></div></div>
 </section>
 
@@ -113,6 +129,7 @@ var KEY="controle-pro-v1",S={data:[],meta:0},tipo="ganho",off=0,moff=0,pend=null
 try{var r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.data)S=r}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var $=function(i){return document.getElementById(i)};
+var edit=null;
 var DN=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 var MN=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 function p2(n){return n<10?"0"+n:""+n}
@@ -127,14 +144,25 @@ document.querySelectorAll("nav button").forEach(function(b){b.onclick=function()
   ["add","sem","mes","cfg"].forEach(function(v){$("v-"+v).className=v==b.dataset.v?"":"hide"});
   pend=null;wp=false;$("wipe").textContent="Apagar todos os dados";render();window.scrollTo(0,0)}});
 
+function esc(t){return String(t).replace(/</g,"&lt;")}
+function kv(a,b){return '<div class="kv"><span>'+a+'</span><b>'+b+'</b></div>'}
+/* soma o dia todo: km/horas podem estar em só um lançamento do dia */
+function medias(a){var d={},km=0,h=0,gk=0,gh=0;
+  a.forEach(function(e){if(e.t!="ganho")return;var x=d[e.d]||(d[e.d]={g:0,k:0,h:0});x.g+=e.v;x.k+=e.k||0;x.h+=e.h||0});
+  Object.keys(d).forEach(function(k){var x=d[k];if(x.k){km+=x.k;gk+=x.g}if(x.h){h+=x.h;gh+=x.g}});
+  return {km:km,h:h,pk:km?brl(gk/km):"—",ph:h?brl(gh/h):"—"}}
+function tempo(h){var m=Math.round(h*60);return Math.floor(m/60)+"h"+p2(m%60)}
+function fim(){edit=null;$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
 function setTipo(t){tipo=t;$("bg").className="g"+(t=="ganho"?" on":"");$("bs").className="s"+(t=="gasto"?" on":"");
   $("catw").className=t=="gasto"?"":"hide";$("kmw").className=t=="ganho"?"":"hide"}
 $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo("gasto")};
 $("add").onclick=function(){
   var v=parseFloat($("val").value);if(!(v>0)||!$("dt").value){$("val").focus();return}
-  S.data.push({id:Date.now(),d:$("dt").value,t:tipo,v:v,c:tipo=="gasto"?$("cat").value:"Ganho",k:tipo=="ganho"?(parseFloat($("km").value)||0):0,n:$("obs").value.trim()});
-  save();$("val").value="";$("km").value="";$("obs").value="";
+  var g=tipo=="ganho",o={id:edit||Date.now(),d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
+  if(edit)S.data=S.data.map(function(e){return e.id==edit?o:e});else S.data.push(o);
+  save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
+$("canc").onclick=fim;
 $("pv").onclick=function(){off--;render()};$("nx").onclick=function(){off++;render()};
 $("mpv").onclick=function(){moff--;render()};$("mnx").onclick=function(){moff++;render()};
 $("smeta").onclick=function(){S.meta=parseFloat($("meta").value)||0;save();render()};
@@ -144,6 +172,8 @@ function render(){
   for(i=0;i<7;i++){var d=new Date(m);d.setDate(m.getDate()+i);days.push(d)}
   $("rng").textContent=f(days[0])+" a "+f(days[6])+(off==0?" (atual)":"");
   var a=iso(days[0]),z=iso(days[6]),wk=S.data.filter(function(e){return e.d>=a&&e.d<=z});
+  var hj=iso(new Date()),dh=S.data.filter(function(e){return e.d==hj}),hg=sum(dh,"ganho"),hs=sum(dh,"gasto"),mh=medias(dh);
+  $("hoje").innerHTML='<small>Líquido de hoje</small><div class="big">'+brl(hg-hs)+'</div><div class="g3"><div><small>Ganhos</small>'+brl(hg)+'</div><div><small>Por km</small>'+mh.pk+'</div><div><small>Por hora</small>'+mh.ph+'</div></div>';
   var tg=sum(wk,"ganho"),ts=sum(wk,"gasto"),mx=1,h="";
   days.forEach(function(d){var k=iso(d),g=sum(wk.filter(function(e){return e.d==k}),"ganho");if(g>mx)mx=g});
   days.forEach(function(d){
@@ -151,28 +181,35 @@ function render(){
     h+='<div class="day"><div class="t"><span>'+DN[d.getDay()]+' <span class="mut">'+f(d)+'</span></span><span class="'+(l<0?"neg":"pos")+'">'+brl(l)+'</span></div>'+
     '<div class="mut">Ganho '+brl(g)+' · Gasto '+brl(s)+'</div><div class="bar"><i style="width:'+Math.round(g/mx*100)+'%"></i></div></div>'});
   $("days").innerHTML=h;
+  var top=1;days.forEach(function(d){var de=wk.filter(function(e){return e.d==iso(d)});top=Math.max(top,sum(de,"ganho"),sum(de,"gasto"))});
+  $("chart").innerHTML=days.map(function(d){var de=wk.filter(function(e){return e.d==iso(d)});
+    return '<div><div><i style="height:'+sum(de,"ganho")/top*100+'%"></i><i style="height:'+sum(de,"gasto")/top*100+'%"></i></div>'+DN[d.getDay()].slice(0,3)+'</div>'}).join("");
+  var mw=medias(wk);$("wstats").innerHTML=kv("Tempo trabalhado",mw.h?tempo(mw.h):"—")+kv("Ganho por hora",mw.ph)+kv("Km rodados",mw.km.toLocaleString("pt-BR"))+kv("Ganho por km",mw.pk);
   $("tg").textContent=brl(tg);$("ts").textContent=brl(ts);$("tl").textContent=brl(tg-ts);$("tl").className=tg-ts<0?"neg":"pos";
   if(S.meta>0){$("metaw").className="";var p=Math.max(0,Math.min(100,Math.round((tg-ts)/S.meta*100)));
     $("metat").textContent=brl(tg-ts)+" de "+brl(S.meta)+" ("+p+"%)";$("metab").style.width=p+"%"}else $("metaw").className="hide";
   var L="";
   wk.slice().sort(function(x,y){return x.d<y.d?1:-1}).forEach(function(e){var q=e.d.split("-");
-    L+='<div class="it"><span>'+q[2]+"/"+q[1]+" · "+e.c+(e.k?" · "+e.k+" km":"")+(e.n?'<br><span class="mut">'+e.n.replace(/</g,"&lt;")+'</span>':"")+'</span><span class="'+(e.t=="ganho"?"pos":"neg")+'">'+(e.t=="ganho"?"+":"−")+brl(e.v)+'</span><button type="button" data-id="'+e.id+'">'+(pend==e.id?"Confirmar":"Apagar")+'</button></div>'});
+    L+='<div class="it"><span>'+q[2]+"/"+q[1]+" · "+(e.t=="ganho"?(e.p||"Ganho"):e.c)+(e.k?" · "+e.k+" km":"")+(e.h?" · "+tempo(e.h):"")+(e.n?'<br><span class="mut">'+e.n.replace(/</g,"&lt;")+'</span>':"")+'</span><span class="'+(e.t=="ganho"?"pos":"neg")+'">'+(e.t=="ganho"?"+":"−")+brl(e.v)+'</span><span><button type="button" data-ed="'+e.id+'">Editar</button><button type="button" data-id="'+e.id+'">'+(pend==e.id?"Confirmar":"Apagar")+'</button></span></div>'});
   $("list").innerHTML=L||'<p class="mut" style="margin:0">Nenhum lançamento nesta semana.</p>';
 
   var b=new Date();b.setDate(1);b.setMonth(b.getMonth()+moff);
   var pre=b.getFullYear()+"-"+p2(b.getMonth()+1),me=S.data.filter(function(e){return e.d.indexOf(pre)==0});
   $("mrng").textContent=MN[b.getMonth()]+" "+b.getFullYear();
   var g=sum(me,"ganho"),s=sum(me,"gasto"),dias={},km=0,porDia={};
-  me.forEach(function(e){if(e.t=="ganho"){dias[e.d]=1;km+=e.k;porDia[e.d]=(porDia[e.d]||0)+e.v}});
+  me.forEach(function(e){if(e.t=="ganho"){dias[e.d]=1;km+=e.k||0;porDia[e.d]=(porDia[e.d]||0)+e.v}});
   var nd=Object.keys(dias).length,best="",bv=0;
   Object.keys(porDia).forEach(function(k){if(porDia[k]>bv){bv=porDia[k];best=k}});
   $("mg").textContent=brl(g);$("ms").textContent=brl(s);$("ml").textContent=brl(g-s);$("ml").className=g-s<0?"neg":"pos";
   var st='<div class="kv"><span>Dias trabalhados</span><b>'+nd+'</b></div>'+
     '<div class="kv"><span>Líquido por dia trabalhado</span><b>'+(nd?brl((g-s)/nd):"—")+'</b></div>'+
     '<div class="kv"><span>Km rodados</span><b>'+km.toLocaleString("pt-BR")+'</b></div>'+
-    '<div class="kv"><span>Ganho por km</span><b>'+(km?brl(g/km):"—")+'</b></div>'+
+    kv("Ganho por km",medias(me).pk)+kv("Ganho por hora",medias(me).ph)+
     '<div class="kv"><span>Melhor dia</span><b>'+(best?best.split("-")[2]+"/"+best.split("-")[1]+" · "+brl(bv):"—")+'</b></div>';
   $("mstats").innerHTML=st;
+  var ap={};me.forEach(function(e){if(e.t=="ganho"){var n=e.p||"Sem app informado";(ap[n]=ap[n]||[]).push(e)}});
+  $("mapps").innerHTML=Object.keys(ap).map(function(n){var t=0,th=0,h=0;ap[n].forEach(function(e){t+=e.v;if(e.h){th+=e.v;h+=e.h}});
+    return kv(n+(h?' <span class="mut">'+brl(th/h)+'/h</span>':""),brl(t))}).join("")||'<p class="mut" style="margin:0">Sem ganhos neste mês.</p>';
   var cs={},cm=1,ch="";
   me.forEach(function(e){if(e.t=="gasto"){cs[e.c]=(cs[e.c]||0)+e.v}});
   Object.keys(cs).forEach(function(k){if(cs[k]>cm)cm=cs[k]});
@@ -181,6 +218,10 @@ function render(){
   $("mcats").innerHTML=ch||'<p class="mut" style="margin:0">Sem gastos neste mês.</p>';
 }
 $("list").onclick=function(ev){var b=ev.target.closest("button");if(!b)return;var id=+b.dataset.id;
+  if(b.dataset.ed){var e=S.data.filter(function(x){return x.id==+b.dataset.ed})[0];fim();edit=e.id;setTipo(e.t);
+    var m=Math.round((e.h||0)*60);$("val").value=e.v;$("dt").value=e.d;$("obs").value=e.n;$("km").value=e.k||"";$("hh").value=m?Math.floor(m/60):"";$("mm").value=m%60||"";
+    if(e.t=="gasto")$("cat").value=e.c;else $("plat").value=e.p||"Outro";
+    document.querySelector('nav [data-v="add"]').click();$("ftit").textContent="Editar lançamento";$("add").textContent="Salvar alteração";$("canc").className="";return}
   if(pend==id){S.data=S.data.filter(function(e){return e.id!=id});pend=null;save()}else pend=id;render()};
 $("gen").onclick=function(){$("bk").value=JSON.stringify(S);$("bk").select();$("bkm").textContent="Backup gerado. Copie o texto acima."};
 $("res").onclick=function(){try{var x=JSON.parse($("bk").value);if(!x||!x.data)throw 0;S=x;save();$("meta").value=S.meta||"";$("bkm").textContent="Dados restaurados ✓";render()}catch(e){$("bkm").textContent="Código inválido."}};
