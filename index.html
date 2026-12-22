@@ -61,12 +61,12 @@ nav button.on{color:var(--ac)}
 
 <section id="v-add">
 <div class="card hero" id="hoje"></div>
+<div class="card" id="turnos"></div>
 <div class="card" id="mhome"></div>
 <h1 id="ftit">Novo lançamento</h1>
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
-  <button id="lp" type="button" style="margin-top:10px">📷 Ler print da 99 ou iFood</button><input id="arq" type="file" accept="image/*" class="hide">
-  <p id="lpm" class="mut" style="margin:6px 0 0"></p><div id="prev"></div>
+  <label>Turno</label><select id="turno"><option value="1">Turno 1 (5h às 13h)</option><option value="2">Turno 2 (14h às 22h)</option><option value="x">Extra (fora dos turnos)</option></select>
   <label>Valor (R$)</label>
   <input id="val" type="number" inputmode="decimal" step="0.01" placeholder="0,00">
   <div id="catw" class="hide"><label>Categoria</label>
@@ -91,6 +91,7 @@ nav button.on{color:var(--ac)}
 </div>
 <div class="card"><h2>Ganhos (verde) e gastos (vermelho)</h2><div class="ch" id="chart"></div></div>
 <div class="card" id="wstats"></div>
+<div class="card" id="wturnos"></div>
 <div class="card" id="days"></div>
 <div class="card"><h2>Lançamentos da semana</h2><div id="list"></div></div>
 </section>
@@ -102,6 +103,7 @@ nav button.on{color:var(--ac)}
   <div class="tot"><div><small>Ganhos</small><b id="mg" class="pos"></b></div><div><small>Gastos</small><b id="ms" class="neg"></b></div><div><small>Líquido</small><b id="ml"></b></div></div>
 </div>
 <div class="card" id="mstats"></div>
+<div class="card" id="mturnos"></div>
 <div class="card"><h2>Ganhos por app</h2><div id="mapps"></div></div>
 <div class="card"><h2>Gastos por categoria</h2><div id="mcats"></div></div>
 </section>
@@ -140,7 +142,7 @@ function iso(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()
 function brl(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function monday(o){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+o*7);return d}
 function sum(a,t){var s=0;a.forEach(function(e){if(e.t==t)s+=e.v});return s}
-$("dt").value=iso(new Date());$("meta").value=S.meta||"";
+agora();$("meta").value=S.meta||"";
 
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
   document.querySelectorAll("nav button").forEach(function(x){x.className=x==b?"on":""});
@@ -155,46 +157,24 @@ function medias(a){var d={},km=0,h=0,gk=0,gh=0;
   Object.keys(d).forEach(function(k){var x=d[k];if(x.k){km+=x.k;gk+=x.g}if(x.h){h+=x.h;gh+=x.g}});
   return {km:km,h:h,pk:km?brl(gk/km):"—",ph:h?brl(gh/h):"—"}}
 function tempo(h){var m=Math.round(h*60);return Math.floor(m/60)+"h"+p2(m%60)}
-function fim(){edit=null;$("lpm").textContent="";$("prev").innerHTML="";$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
+var TN={"1":"Turno 1","2":"Turno 2",x:"Extra"};
+function turnos(a,tit){var l=["1","2","x"];if(a.some(function(e){return !TN[e.s]}))l.push("");
+  return '<h2>'+tit+'</h2>'+l.map(function(k){var f=a.filter(function(e){return k?e.s==k:!TN[e.s]}),g=sum(f,"ganho"),p=sum(f,"gasto");
+    return kv((TN[k]||"Sem turno")+' <span class="mut">ganho '+brl(g)+' · gasto '+brl(p)+'</span>',brl(g-p))}).join("")}
+/* turno pela hora; de madrugada conta no dia anterior */
+function agora(){var d=new Date(),h=d.getHours();if(h<5){d.setDate(d.getDate()-1)}$("dt").value=iso(d);$("turno").value=h>=5&&h<13?"1":h>=14&&h<22?"2":"x"}
+function fim(){edit=null;$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";agora();$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
 function setTipo(t){tipo=t;$("bg").className="g"+(t=="ganho"?" on":"");$("bs").className="s"+(t=="gasto"?" on":"");
   $("catw").className=t=="gasto"?"":"hide";$("kmw").className=t=="ganho"?"":"hide"}
 $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo("gasto")};
 $("add").onclick=function(){
   var v=parseFloat($("val").value);if(!(v>0)||!$("dt").value){$("val").focus();return}
-  var g=tipo=="ganho",o={id:edit||Date.now(),d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
+  var g=tipo=="ganho",o={id:edit||Date.now(),s:$("turno").value,d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
   if(edit)S.data=S.data.map(function(e){return e.id==edit?o:e});else S.data.push(o);
   save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
 $("canc").onclick=fim;
-var LARG=0;
-var MS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-/* o total do dia é o valor com a letra mais alta do print */
-function lerTexto(linhas,min){var v=null,alt=0,data=null,tudo="";
-  linhas.forEach(function(l){tudo+=l.text+" ";var re=/(?:R\s?[$S§8]?\s?)?(\d{1,3}(?:\.\d{3})*\s?,\s?\d{2})(?!\d)/g,m,h=l.bbox.y1-l.bbox.y0;
-    while((m=re.exec(l.text))){if(h>alt){alt=h;v=parseFloat(m[1].replace(/[.\s]/g,"").replace(",","."))}}});
-  if(alt<(min||0))v=null; /* só vale o número grande do topo */
-  var d=tudo.toLowerCase().match(/(\d{1,2}) de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/);
-  if(d){var x=new Date(new Date().getFullYear(),MS.indexOf(d[2]),+d[1],12);if(x>new Date(Date.now()+864e5))x.setFullYear(x.getFullYear()-1);data=iso(x)}
-  return {v:v,d:data}}
-function preparar(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),i=new Image();
-  i.onload=function(){var c=document.createElement("canvas");c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext("2d").drawImage(i,0,0);URL.revokeObjectURL(u);ok(c)};
-  i.onerror=function(){URL.revokeObjectURL(u);no(new Error("o celular não abriu essa imagem"))};i.src=u})}
-function inverter(c){var x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height),p=d.data,i,g;
-  for(i=0;i<p.length;i+=4){g=255-(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);return c}
-function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
-$("lp").onclick=function(){$("arq").click()};
-$("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;$("prev").innerHTML="";var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
-  var etapa="baixando o leitor";
-  carregar().then(function(){return Tesseract.createWorker("por",1,{corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-lstm.wasm.js",logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c).then(function(a){LARG=c.width;return lerTexto(a.data.lines,LARG*.055).v!==null?a:w.recognize(inverter(c))})}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
-  .then(function(res){var x=lerTexto(res.data.lines,LARG*.055);
-    if(!(x.v>0)){var im=new Image(),u=URL.createObjectURL(f);im.style.cssText="width:45%;border:2px solid #c33;margin-top:6px";im.src=u;
-      $("prev").innerHTML='<p class="mut">Imagem recebida ('+Math.round(f.size/1024)+' KB, largura '+LARG+'):</p>';$("prev").appendChild(im)}
-    if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários. Li isto: "+(res.data.text.replace(/\s+/g," ").trim().slice(0,220)||"nada");return}
-    setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
-    var rep=S.data.some(function(e){return e.t=="ganho"&&e.d==$("dt").value});
-    msg.textContent="Li "+brl(x.v)+(x.d?" do dia "+x.d.split("-").reverse().join("/"):" (confira a data)")+". Confira o app e toque em Salvar."+(rep?" Atenção: já existe ganho salvo nesse dia.":"")})
-  .catch(function(e){msg.textContent="Não consegui ler. Etapa: "+etapa+". Erro: "+((e&&(e.message||e.type))||String(e))})
-  .then(function(){$("lp").disabled=false})};
+
 $("pv").onclick=function(){off--;render()};$("nx").onclick=function(){off++;render()};
 $("mpv").onclick=function(){moff--;render()};$("mnx").onclick=function(){moff++;render()};
 $("smeta").onclick=function(){var t=$("meta").value.trim().replace(/[R$\s]/g,"");
@@ -208,6 +188,7 @@ function render(){
   var a=iso(days[0]),z=iso(days[6]),wk=S.data.filter(function(e){return e.d>=a&&e.d<=z});
   var hj=iso(new Date()),dh=S.data.filter(function(e){return e.d==hj}),hg=sum(dh,"ganho"),hs=sum(dh,"gasto"),mh=medias(dh);
   $("hoje").innerHTML='<small>Líquido de hoje</small><div class="big">'+brl(hg-hs)+'</div><div class="g3"><div><small>Ganhos</small>'+brl(hg)+'</div><div><small>Por km</small>'+mh.pk+'</div><div><small>Por hora</small>'+mh.ph+'</div></div>';
+  $("turnos").innerHTML=turnos(dh,"Turnos de hoje");$("wturnos").innerHTML=turnos(wk,"Por turno na semana");
   var s0=iso(monday(0)),s1=monday(0);s1.setDate(s1.getDate()+6);s1=iso(s1);
   var sw=S.data.filter(function(e){return e.d>=s0&&e.d<=s1}),lq=sum(sw,"ganho")-sum(sw,"gasto"),pc=S.meta>0?Math.max(0,Math.min(100,lq/S.meta*100)):0;
   $("mhome").innerHTML='<h2>Meta da semana</h2>'+(S.meta>0?'<div class="kv"><b>'+brl(lq)+'</b><span class="mut">de '+brl(S.meta)+'</span></div><div class="bar" style="height:10px;border-radius:5px"><i style="width:'+pc+'%"></i></div><div class="mut" style="margin-top:6px">'+(lq>=S.meta?"Meta batida! 🎉":"Faltam "+brl(S.meta-lq))+'</div>':'<div class="mut">Defina sua meta na aba Ajustes.</div>');
@@ -227,7 +208,7 @@ function render(){
     $("metat").textContent=brl(tg-ts)+" de "+brl(S.meta)+" ("+p+"%)";$("metab").style.width=p+"%"}else $("metaw").className="hide";
   var L="";
   wk.slice().sort(function(x,y){return x.d<y.d?1:-1}).forEach(function(e){var q=e.d.split("-");
-    L+='<div class="it"><span>'+q[2]+"/"+q[1]+" · "+(e.t=="ganho"?(e.p||"Ganho"):e.c)+(e.k?" · "+e.k+" km":"")+(e.h?" · "+tempo(e.h):"")+(e.n?'<br><span class="mut">'+e.n.replace(/</g,"&lt;")+'</span>':"")+'</span><span class="'+(e.t=="ganho"?"pos":"neg")+'">'+(e.t=="ganho"?"+":"−")+brl(e.v)+'</span><span><button type="button" data-ed="'+e.id+'">Editar</button><button type="button" data-id="'+e.id+'">'+(pend==e.id?"Confirmar":"Apagar")+'</button></span></div>'});
+    L+='<div class="it"><span>'+q[2]+"/"+q[1]+(TN[e.s]?" · "+TN[e.s]:"")+" · "+(e.t=="ganho"?(e.p||"Ganho"):e.c)+(e.k?" · "+e.k+" km":"")+(e.h?" · "+tempo(e.h):"")+(e.n?'<br><span class="mut">'+e.n.replace(/</g,"&lt;")+'</span>':"")+'</span><span class="'+(e.t=="ganho"?"pos":"neg")+'">'+(e.t=="ganho"?"+":"−")+brl(e.v)+'</span><span><button type="button" data-ed="'+e.id+'">Editar</button><button type="button" data-id="'+e.id+'">'+(pend==e.id?"Confirmar":"Apagar")+'</button></span></div>'});
   $("list").innerHTML=L||'<p class="mut" style="margin:0">Nenhum lançamento nesta semana.</p>';
 
   var b=new Date();b.setDate(1);b.setMonth(b.getMonth()+moff);
@@ -243,7 +224,7 @@ function render(){
     '<div class="kv"><span>Km rodados</span><b>'+km.toLocaleString("pt-BR")+'</b></div>'+
     kv("Ganho por km",medias(me).pk)+kv("Ganho por hora",medias(me).ph)+
     '<div class="kv"><span>Melhor dia</span><b>'+(best?best.split("-")[2]+"/"+best.split("-")[1]+" · "+brl(bv):"—")+'</b></div>';
-  $("mstats").innerHTML=st;
+  $("mstats").innerHTML=st;$("mturnos").innerHTML=turnos(me,"Por turno no mês");
   var ap={};me.forEach(function(e){if(e.t=="ganho"){var n=e.p||"Sem app informado";(ap[n]=ap[n]||[]).push(e)}});
   $("mapps").innerHTML=Object.keys(ap).map(function(n){var t=0,th=0,h=0;ap[n].forEach(function(e){t+=e.v;if(e.h){th+=e.v;h+=e.h}});
     return kv(n+(h?' <span class="mut">'+brl(th/h)+'/h</span>':""),brl(t))}).join("")||'<p class="mut" style="margin:0">Sem ganhos neste mês.</p>';
@@ -255,7 +236,7 @@ function render(){
   $("mcats").innerHTML=ch||'<p class="mut" style="margin:0">Sem gastos neste mês.</p>';
 }
 $("list").onclick=function(ev){var b=ev.target.closest("button");if(!b)return;var id=+b.dataset.id;
-  if(b.dataset.ed){var e=S.data.filter(function(x){return x.id==+b.dataset.ed})[0];fim();edit=e.id;setTipo(e.t);
+  if(b.dataset.ed){var e=S.data.filter(function(x){return x.id==+b.dataset.ed})[0];fim();edit=e.id;setTipo(e.t);$("turno").value=TN[e.s]?e.s:"x";
     var m=Math.round((e.h||0)*60);$("val").value=e.v;$("dt").value=e.d;$("obs").value=e.n;$("km").value=e.k||"";$("hh").value=m?Math.floor(m/60):"";$("mm").value=m%60||"";
     if(e.t=="gasto")$("cat").value=e.c;else $("plat").value=e.p||"Outro";
     document.querySelector('nav [data-v="add"]').click();$("ftit").textContent="Editar lançamento";$("add").textContent="Salvar alteração";$("canc").className="";return}
