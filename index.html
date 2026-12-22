@@ -166,24 +166,28 @@ $("add").onclick=function(){
   save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
 $("canc").onclick=fim;
+var LARG=0;
 var MS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 /* o total do dia é o valor com a letra mais alta do print */
-function lerTexto(linhas){var v=null,alt=0,data=null,tudo="";
-  linhas.forEach(function(l){tudo+=l.text+" ";var re=/R\s?[$S]\s?(\d{1,3}(?:\.\d{3})*,\d{2})/g,m,h=l.bbox.y1-l.bbox.y0;
-    while((m=re.exec(l.text))){if(h>alt){alt=h;v=parseFloat(m[1].replace(/\./g,"").replace(",","."))}}});
+function lerTexto(linhas,min){var v=null,alt=0,data=null,tudo="";
+  linhas.forEach(function(l){tudo+=l.text+" ";var re=/(?:R\s?[$S§8]?\s?)?(\d{1,3}(?:\.\d{3})*\s?,\s?\d{2})(?!\d)/g,m,h=l.bbox.y1-l.bbox.y0;
+    while((m=re.exec(l.text))){if(h>alt){alt=h;v=parseFloat(m[1].replace(/[.\s]/g,"").replace(",","."))}}});
+  if(alt<(min||0))v=null; /* só vale o número grande do topo */
   var d=tudo.toLowerCase().match(/(\d{1,2}) de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/);
   if(d){var x=new Date(new Date().getFullYear(),MS.indexOf(d[2]),+d[1],12);if(x>new Date(Date.now()+864e5))x.setFullYear(x.getFullYear()-1);data=iso(x)}
   return {v:v,d:data}}
 function preparar(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),i=new Image();
   i.onload=function(){var c=document.createElement("canvas");c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext("2d").drawImage(i,0,0);URL.revokeObjectURL(u);ok(c)};
   i.onerror=function(){URL.revokeObjectURL(u);no(new Error("o celular não abriu essa imagem"))};i.src=u})}
+function inverter(c){var x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height),p=d.data,i,g;
+  for(i=0;i<p.length;i+=4){g=255-(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);return c}
 function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
 $("lp").onclick=function(){$("arq").click()};
 $("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
   var etapa="baixando o leitor";
-  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c)}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
-  .then(function(res){var x=lerTexto(res.data.lines);
-    if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários.";return}
+  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c).then(function(a){LARG=c.width;return lerTexto(a.data.lines,LARG*.055).v!==null?a:w.recognize(inverter(c))})}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
+  .then(function(res){var x=lerTexto(res.data.lines,LARG*.055);
+    if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários. Li isto: "+(res.data.text.replace(/\s+/g," ").trim().slice(0,220)||"nada");return}
     setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
     var rep=S.data.some(function(e){return e.t=="ganho"&&e.d==$("dt").value});
     msg.textContent="Li "+brl(x.v)+(x.d?" do dia "+x.d.split("-").reverse().join("/"):" (confira a data)")+". Confira o app e toque em Salvar."+(rep?" Atenção: já existe ganho salvo nesse dia.":"")})
