@@ -174,11 +174,14 @@ function lerTexto(linhas){var v=null,alt=0,data=null,tudo="";
   var d=tudo.toLowerCase().match(/(\d{1,2}) de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/);
   if(d){var x=new Date(new Date().getFullYear(),MS.indexOf(d[2]),+d[1],12);if(x>new Date(Date.now()+864e5))x.setFullYear(x.getFullYear()-1);data=iso(x)}
   return {v:v,d:data}}
+function preparar(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),i=new Image();
+  i.onload=function(){var c=document.createElement("canvas");c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext("2d").drawImage(i,0,0);URL.revokeObjectURL(u);ok(c)};
+  i.onerror=function(){URL.revokeObjectURL(u);no(new Error("o celular não abriu essa imagem"))};i.src=u})}
 function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
 $("lp").onclick=function(){$("arq").click()};
 $("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
   var etapa="baixando o leitor";
-  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return w.recognize(f).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
+  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c)}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
   .then(function(res){var x=lerTexto(res.data.lines);
     if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários.";return}
     setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
