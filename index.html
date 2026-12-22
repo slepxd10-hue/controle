@@ -66,7 +66,7 @@ nav button.on{color:var(--ac)}
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
   <button id="lp" type="button" style="margin-top:10px">📷 Ler print da 99 ou iFood</button><input id="arq" type="file" accept="image/*" class="hide">
-  <p id="lpm" class="mut" style="margin:6px 0 0"></p>
+  <p id="lpm" class="mut" style="margin:6px 0 0"></p><div id="prev"></div>
   <label>Valor (R$)</label>
   <input id="val" type="number" inputmode="decimal" step="0.01" placeholder="0,00">
   <div id="catw" class="hide"><label>Categoria</label>
@@ -155,7 +155,7 @@ function medias(a){var d={},km=0,h=0,gk=0,gh=0;
   Object.keys(d).forEach(function(k){var x=d[k];if(x.k){km+=x.k;gk+=x.g}if(x.h){h+=x.h;gh+=x.g}});
   return {km:km,h:h,pk:km?brl(gk/km):"—",ph:h?brl(gh/h):"—"}}
 function tempo(h){var m=Math.round(h*60);return Math.floor(m/60)+"h"+p2(m%60)}
-function fim(){edit=null;$("lpm").textContent="";$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
+function fim(){edit=null;$("lpm").textContent="";$("prev").innerHTML="";$("val").value=$("km").value=$("obs").value=$("hh").value=$("mm").value="";$("dt").value=iso(new Date());$("ftit").textContent="Novo lançamento";$("add").textContent="Salvar";$("canc").className="hide"}
 function setTipo(t){tipo=t;$("bg").className="g"+(t=="ganho"?" on":"");$("bs").className="s"+(t=="gasto"?" on":"");
   $("catw").className=t=="gasto"?"":"hide";$("kmw").className=t=="ganho"?"":"hide"}
 $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo("gasto")};
@@ -183,10 +183,12 @@ function inverter(c){var x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.hei
   for(i=0;i<p.length;i+=4){g=255-(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);return c}
 function carregar(){return window.Tesseract?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){t.remove();no()};document.head.appendChild(t)})}
 $("lp").onclick=function(){$("arq").click()};
-$("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
+$("arq").onchange=function(){var f=this.files[0];this.value="";if(!f)return;$("prev").innerHTML="";var msg=$("lpm");msg.textContent="Lendo o print, aguarde…";$("lp").disabled=true;
   var etapa="baixando o leitor";
-  carregar().then(function(){return Tesseract.createWorker("por",1,{logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c).then(function(a){LARG=c.width;return lerTexto(a.data.lines,LARG*.055).v!==null?a:w.recognize(inverter(c))})}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
+  carregar().then(function(){return Tesseract.createWorker("por",1,{corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-lstm.wasm.js",logger:function(m){etapa=m.status;msg.textContent="Lendo: "+m.status+" "+Math.round((m.progress||0)*100)+"%"},errorHandler:function(){}})}).then(function(w){return preparar(f).then(function(c){return w.recognize(c).then(function(a){LARG=c.width;return lerTexto(a.data.lines,LARG*.055).v!==null?a:w.recognize(inverter(c))})}).then(function(res){w.terminate();return res},function(e){w.terminate();throw e})})
   .then(function(res){var x=lerTexto(res.data.lines,LARG*.055);
+    if(!(x.v>0)){var im=new Image(),u=URL.createObjectURL(f);im.style.cssText="width:45%;border:2px solid #c33;margin-top:6px";im.src=u;
+      $("prev").innerHTML='<p class="mut">Imagem recebida ('+Math.round(f.size/1024)+' KB, largura '+LARG+'):</p>';$("prev").appendChild(im)}
     if(!(x.v>0)){msg.textContent="Não achei um valor acima de zero. Use o print da tela Seus ganhos, em Diários. Li isto: "+(res.data.text.replace(/\s+/g," ").trim().slice(0,220)||"nada");return}
     setTipo("ganho");$("val").value=x.v;if(x.d)$("dt").value=x.d;
     var rep=S.data.some(function(e){return e.t=="ganho"&&e.d==$("dt").value});
