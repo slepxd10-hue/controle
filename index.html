@@ -75,6 +75,8 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 #boas{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px 14px}
 #boas .card{max-width:480px;margin:0 auto}#boas button{margin-bottom:8px;text-align:left}#boas .pri{text-align:center}
 .nm #tw,.nm #kmh,.nm #turnos,.nm #wturnos,.nm #mturnos,.nm #wstats,.nm .hero .g3>div+div{display:none}
+#prod{display:none}.nm.venda #prod{display:block}
+.pl{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-top:6px;align-items:center}.pl input{padding:10px 8px}
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 <div class="atl"><button type="button" data-go="ganho"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-2-6-2-6 0s6 2 6 4-5 2-6 0M12 6v12"/></svg></span>Ganho</button><button type="button" data-go="gasto"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M3 21h13M7 7h5v4H7zM14 9h3v8a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Gasto</button><button type="button" data-go="sem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg></span>Semana</button><button type="button" data-go="mes"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-8M12 21V4M18 21V9"/></svg></span>Mês</button><button type="button" data-go="cfg"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 16v5h16v-5"/></svg></span>Backup</button></div>
 <div class="card" id="turnos"></div>
 <div class="card" id="mhome"></div>
+<div class="card" id="prod"><h2>Produção do dia</h2><input id="pdt" type="date"><div id="plin"></div><label>Custo para fazer (R$)</label><input id="pcu" type="number" inputmode="decimal" step="0.01" placeholder="0,00"><label>Apurado: dinheiro das vendas (R$)</label><input id="pap" type="number" inputmode="decimal" step="0.01" placeholder="0,00"><button type="button" class="pri" id="psv">Salvar o dia</button><p class="mut" id="pres"></p></div>
 <h1 id="ftit">Novo lançamento</h1>
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
@@ -148,7 +151,7 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 </main>
 <div id="boas" class="hide"><div class="card"><h1>Para que você vai usar o LJ Evo?</h1>
 <button type="button" data-p="moto">🏍️ Motorista ou entregador de app</button><button type="button" data-p="beleza">✂️ Cabeleireiro ou manicure</button>
-<button type="button" data-p="venda">🍢 Vendedor de lanche, churrasco ou geladão</button>
+<button type="button" data-p="venda">🍢 Empreendedor de alimentos</button>
 <label>Outro ramo</label><input id="outro" placeholder="Digite o que você faz" maxlength="30"><button type="button" data-p="outro" class="pri">Continuar</button></div></div>
 <nav>
   <button data-v="add" class="on" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Lançar</button>
@@ -198,7 +201,7 @@ $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo(
 $("add").onclick=function(){
   var v=parseFloat($("val").value);if(!(v>0)||!$("dt").value){$("val").focus();return}
   var g=tipo=="ganho",o={id:edit||Date.now(),s:moto()?$("turno").value:"",d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
-  if(edit)S.data=S.data.map(function(e){return e.id==edit?o:e});else S.data.push(o);
+  if(edit)S.data=S.data.map(function(e){if(e.id!=edit)return e;if(e.prod&&e.d==o.d)o.prod=e.prod;return o});else S.data.push(o);
   save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
 $("canc").onclick=fim;
@@ -279,11 +282,21 @@ document.querySelector(".atl").onclick=function(e){var b=e.target.closest("butto
   document.querySelector('nav [data-v="'+(t?"add":g)+'"]').click();if(t){setTipo(g);$("ftit").scrollIntoView({behavior:"smooth"})}else scrollTo(0,0)};
 var RAMOS={moto:["Motorista de app","App","Ganhos por app",["99Moto","iFood","Outro"],["Combustível","Alimentação","Manutenção","Aluguel do veículo","Lavagem","Outros"]],
  beleza:["Cabeleireiro / manicure","Serviço","Ganhos por serviço",["Corte","Barba","Escova","Coloração","Manicure","Pedicure","Outro"],["Material","Aluguel","Água e energia","Transporte","Alimentação","Outros"]],
- venda:["Vendedor","Produto","Vendas por produto",["Churrasco","Lanche","Geladão","Bebida","Outro"],["Ingredientes","Embalagem","Gás e carvão","Ponto ou taxa","Transporte","Outros"]],
+ venda:["Empreendedor de alimentos","Produto","Vendas por produto",["Salgados","Bolos","Café","Sucos","Churrasco","Lanche","Geladão","Outro"],["Ingredientes","Embalagem","Gás e carvão","Ponto ou taxa","Transporte","Outros"]],
  outro:["Outro ramo","Tipo de venda","Ganhos por tipo",["Serviço","Produto","Outro"],["Material","Aluguel","Transporte","Alimentação","Outros"]]};
 function moto(){return !S.p||S.p=="moto"}
 function opt(el,v){if(![].some.call(el.options,function(o){return o.value==v}))el.add(new Option(v,v));el.value=v}
-function ramo(){var c=RAMOS[S.p]||RAMOS.moto;$("boas").className=RAMOS[S.p]?"hide":"";document.body.classList.toggle("nm",!moto());
+var PI=["Salgados","Bolos","Café","Sucos","Outro"];
+$("plin").innerHTML='<div class="pl mut"><span>Produto</span><span>Fiz</span><span>Vendi</span></div>'+PI.map(function(n,i){return '<div class="pl">'+(n=="Outro"?'<input id="pn" placeholder="Outro">':'<b>'+n+'</b>')+'<input id="pf'+i+'" type="number" inputmode="numeric" min="0" aria-label="Fiz"><input id="pv'+i+'" type="number" inputmode="numeric" min="0" aria-label="Vendi"></div>'}).join("");
+function presumo(x){if(!x){$("pres").textContent="";return}var sob=PI.map(function(n,i){var d=(+x.f[i]||0)-(+x.v[i]||0);return x.f[i]&&d>0?d+" "+(n=="Outro"?x.n||n:n):""}).filter(Boolean);
+  $("pres").textContent="Lucro do dia: "+brl(x.a-x.c)+(sob.length?" · Sobrou: "+sob.join(", "):"")}
+function pcarrega(){var x=(S.prod||{})[$("pdt").value];PI.forEach(function(n,i){$("pf"+i).value=x?x.f[i]:"";$("pv"+i).value=x?x.v[i]:""});$("pn").value=x?x.n:"";$("pcu").value=x&&x.c?x.c:"";$("pap").value=x&&x.a?x.a:"";presumo(x)}
+$("pdt").value=iso(new Date());$("pdt").onchange=pcarrega;
+$("psv").onclick=function(){var d=$("pdt").value;if(!d)return;var x={n:$("pn").value.trim(),f:PI.map(function(n,i){return $("pf"+i).value}),v:PI.map(function(n,i){return $("pv"+i).value}),c:parseFloat($("pcu").value)||0,a:parseFloat($("pap").value)||0};
+  (S.prod=S.prod||{})[d]=x;S.data=S.data.filter(function(e){return e.prod!=d});
+  [["ganho",x.a,"Ganho"],["gasto",x.c,"Ingredientes"]].forEach(function(t,i){if(t[1]>0)S.data.push({id:Date.now()+i,prod:d,s:"",d:d,t:t[0],v:t[1],c:t[2],p:i?"":"Produção do dia",k:0,h:0,n:"Produção do dia"})});
+  save();render();presumo(x)};
+function ramo(){var c=RAMOS[S.p]||RAMOS.moto;$("boas").className=RAMOS[S.p]?"hide":"";document.body.classList.toggle("nm",!moto());document.body.classList.toggle("venda",S.p=="venda");pcarrega();
   [["plat",c[3]],["cat",c[4]]].forEach(function(x){$(x[0]).innerHTML="";x[1].forEach(function(v){$(x[0]).add(new Option(v,v))})});
   $("plab").textContent=c[1];$("apt").textContent=c[2];$("ramo").textContent=S.p=="outro"&&S.pn?S.pn:c[0]}
 $("boas").onclick=function(e){var b=e.target.closest("button");if(!b)return;S.p=b.dataset.p;S.pn=S.p=="outro"?$("outro").value.trim():"";save();ramo();render()};
