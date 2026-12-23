@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Controle Pro</title>
+<title>LJ Evo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14a81a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -69,15 +69,18 @@ nav button{flex:1;padding:8px 2px;border-radius:28px;font-size:12px}
 nav button i{display:block;font-style:normal;font-size:20px}
 nav button.on{background:#14a81a1f}
 nav [data-v=add] i{width:54px;height:54px;line-height:52px;margin:-30px auto 2px;border-radius:50%;background:#f5a400;color:#fff;font-size:32px;box-shadow:0 4px 10px #00000035}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.atl span{color:var(--ac)}
+nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:middle}
 </style>
 </head>
 <body>
 <main>
 
 <section id="v-add">
-<div class="top"><b>Meu Controle</b>Bora bater a meta!</div>
+<div class="top"><b>LJ Evo</b>Tecnologia e inovação</div>
 <div class="card hero" id="hoje"></div>
-<div class="atl"><button type="button" data-go="ganho"><span>💰</span>Ganho</button><button type="button" data-go="gasto"><span>⛽</span>Gasto</button><button type="button" data-go="sem"><span>📅</span>Semana</button><button type="button" data-go="mes"><span>📊</span>Mês</button><button type="button" data-go="cfg"><span>💾</span>Backup</button></div>
+<div class="atl"><button type="button" data-go="ganho"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-2-6-2-6 0s6 2 6 4-5 2-6 0M12 6v12"/></svg></span>Ganho</button><button type="button" data-go="gasto"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M3 21h13M7 7h5v4H7zM14 9h3v8a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Gasto</button><button type="button" data-go="sem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg></span>Semana</button><button type="button" data-go="mes"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-8M12 21V4M18 21V9"/></svg></span>Mês</button><button type="button" data-go="cfg"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 16v5h16v-5"/></svg></span>Backup</button></div>
 <div class="card" id="turnos"></div>
 <div class="card" id="mhome"></div>
 <h1 id="ftit">Novo lançamento</h1>
@@ -140,10 +143,10 @@ nav [data-v=add] i{width:54px;height:54px;line-height:52px;margin:-30px auto 2px
 
 </main>
 <nav>
-  <button data-v="add" class="on" type="button"><i>+</i>Lançar</button>
-  <button data-v="sem" type="button"><i>📅</i>Semana</button>
-  <button data-v="mes" type="button"><i>📊</i>Mês</button>
-  <button data-v="cfg" type="button"><i>⚙️</i>Ajustes</button>
+  <button data-v="add" class="on" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Lançar</button>
+  <button data-v="sem" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg></i>Semana</button>
+  <button data-v="mes" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-8M12 21V4M18 21V9"/></svg></i>Mês</button>
+  <button data-v="cfg" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></i>Ajustes</button>
 </nav>
 
 <script>
@@ -208,7 +211,7 @@ function render(){
   $("turnos").innerHTML=turnos(dh,"Turnos de hoje");$("wturnos").innerHTML=turnos(wk,"Por turno na semana");
   var s0=iso(monday(0)),s1=monday(0);s1.setDate(s1.getDate()+6);s1=iso(s1);
   var sw=S.data.filter(function(e){return e.d>=s0&&e.d<=s1}),lq=sum(sw,"ganho")-sum(sw,"gasto"),pc=S.meta>0?Math.max(0,Math.min(100,lq/S.meta*100)):0;
-  $("mhome").innerHTML='<h2>Meta da semana</h2>'+(S.meta>0?'<div class="kv"><b>'+brl(lq)+'</b><span class="mut">de '+brl(S.meta)+'</span></div><div class="bar" style="height:10px;border-radius:5px"><i style="width:'+pc+'%"></i></div><div class="mut" style="margin-top:6px">'+(lq>=S.meta?"Meta batida! 🎉":"Faltam "+brl(S.meta-lq))+'</div>':'<div class="mut">Defina sua meta na aba Ajustes.</div>');
+  $("mhome").innerHTML='<h2>Meta da semana</h2>'+(S.meta>0?'<div class="kv"><b>'+brl(lq)+'</b><span class="mut">de '+brl(S.meta)+'</span></div><div class="bar" style="height:10px;border-radius:5px"><i style="width:'+pc+'%"></i></div><div class="mut" style="margin-top:6px">'+(lq>=S.meta?"Meta batida!":"Faltam "+brl(S.meta-lq))+'</div>':'<div class="mut">Defina sua meta na aba Ajustes.</div>');
   var tg=sum(wk,"ganho"),ts=sum(wk,"gasto"),mx=1,h="";
   days.forEach(function(d){var k=iso(d),g=sum(wk.filter(function(e){return e.d==k}),"ganho");if(g>mx)mx=g});
   days.forEach(function(d){
