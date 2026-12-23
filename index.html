@@ -72,6 +72,9 @@ nav [data-v=add] i{width:54px;height:54px;line-height:52px;margin:-30px auto 2px
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .atl span{color:var(--ac)}
 nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:middle}
+#boas{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px 14px}
+#boas .card{max-width:480px;margin:0 auto}#boas button{margin-bottom:8px;text-align:left}#boas .pri{text-align:center}
+.nm #tw,.nm #kmh,.nm #turnos,.nm #wturnos,.nm #mturnos,.nm #wstats,.nm .hero .g3>div+div{display:none}
 </style>
 </head>
 <body>
@@ -86,14 +89,14 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 <h1 id="ftit">Novo lançamento</h1>
 <div class="card">
   <div class="row"><button id="bg" class="g on" type="button">Ganho</button><button id="bs" class="s" type="button">Gasto</button></div>
-  <label>Turno</label><select id="turno"><option value="1">Turno 1 (5h às 13h)</option><option value="2">Turno 2 (14h às 22h)</option><option value="x">Extra (fora dos turnos)</option></select>
+  <div id="tw"><label>Turno</label><select id="turno"><option value="1">Turno 1 (5h às 13h)</option><option value="2">Turno 2 (14h às 22h)</option><option value="x">Extra (fora dos turnos)</option></select></div>
   <label>Valor (R$)</label>
   <input id="val" type="number" inputmode="decimal" step="0.01" placeholder="0,00">
   <div id="catw" class="hide"><label>Categoria</label>
     <select id="cat"><option>Combustível</option><option>Alimentação</option><option>Manutenção</option><option>Aluguel do veículo</option><option>Lavagem</option><option>Outros</option></select></div>
-  <div id="kmw"><label>App</label><select id="plat"><option>99Moto</option><option>iFood</option><option>Outro</option></select>
-  <label>Km rodados (opcional)</label><input id="km" type="number" inputmode="decimal" placeholder="0">
-  <label>Tempo trabalhado (opcional)</label><div class="row"><input id="hh" type="number" inputmode="numeric" min="0" placeholder="Horas"><input id="mm" type="number" inputmode="numeric" min="0" max="59" placeholder="Minutos"></div></div>
+  <div id="kmw"><label id="plab">App</label><select id="plat"><option>99Moto</option><option>iFood</option><option>Outro</option></select>
+  <div id="kmh"><label>Km rodados (opcional)</label><input id="km" type="number" inputmode="decimal" placeholder="0">
+  <label>Tempo trabalhado (opcional)</label><div class="row"><input id="hh" type="number" inputmode="numeric" min="0" placeholder="Horas"><input id="mm" type="number" inputmode="numeric" min="0" max="59" placeholder="Minutos"></div></div></div>
   <label>Data</label><input id="dt" type="date">
   <label>Observação (opcional)</label><input id="obs" type="text" maxlength="60">
   <button id="add" class="pri" type="button">Salvar</button>
@@ -124,11 +127,12 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 </div>
 <div class="card" id="mstats"></div>
 <div class="card" id="mturnos"></div>
-<div class="card"><h2>Ganhos por app</h2><div id="mapps"></div></div>
+<div class="card"><h2 id="apt">Ganhos por app</h2><div id="mapps"></div></div>
 <div class="card"><h2>Gastos por categoria</h2><div id="mcats"></div></div>
 </section>
 
 <section id="v-cfg" class="hide">
+<div class="card"><h2>Seu ramo</h2><p class="mut" id="ramo"></p><button type="button" id="troca">Trocar de ramo</button></div>
 <h1>Ajustes</h1>
 <div class="card"><h2>Meta líquida semanal (R$)</h2>
   <input id="meta" type="text" inputmode="decimal" placeholder="Ex.: 1500">
@@ -142,6 +146,10 @@ nav [data-v=add] i svg{width:30px;height:30px;stroke-width:3;vertical-align:midd
 </section>
 
 </main>
+<div id="boas" class="hide"><div class="card"><h1>Para que você vai usar o LJ Evo?</h1>
+<button type="button" data-p="moto">🏍️ Motorista ou entregador de app</button><button type="button" data-p="beleza">✂️ Cabeleireiro ou manicure</button>
+<button type="button" data-p="venda">🍢 Vendedor de lanche, churrasco ou geladão</button>
+<label>Outro ramo</label><input id="outro" placeholder="Digite o que você faz" maxlength="30"><button type="button" data-p="outro" class="pri">Continuar</button></div></div>
 <nav>
   <button data-v="add" class="on" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Lançar</button>
   <button data-v="sem" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg></i>Semana</button>
@@ -189,7 +197,7 @@ function setTipo(t){tipo=t;$("bg").className="g"+(t=="ganho"?" on":"");$("bs").c
 $("bg").onclick=function(){setTipo("ganho")};$("bs").onclick=function(){setTipo("gasto")};
 $("add").onclick=function(){
   var v=parseFloat($("val").value);if(!(v>0)||!$("dt").value){$("val").focus();return}
-  var g=tipo=="ganho",o={id:edit||Date.now(),s:$("turno").value,d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
+  var g=tipo=="ganho",o={id:edit||Date.now(),s:moto()?$("turno").value:"",d:$("dt").value,t:tipo,v:v,c:g?"Ganho":$("cat").value,p:g?$("plat").value:"",k:g?(parseFloat($("km").value)||0):0,h:g?(parseFloat($("hh").value)||0)+(parseFloat($("mm").value)||0)/60:0,n:$("obs").value.trim()};
   if(edit)S.data=S.data.map(function(e){return e.id==edit?o:e});else S.data.push(o);
   save();fim();render();
   $("ok").className="mut";setTimeout(function(){$("ok").className="mut hide"},1800)};
@@ -242,7 +250,7 @@ function render(){
   var st='<div class="kv"><span>Dias trabalhados</span><b>'+nd+'</b></div>'+
     '<div class="kv"><span>Líquido por dia trabalhado</span><b>'+(nd?brl((g-s)/nd):"—")+'</b></div>'+
     '<div class="kv"><span>Km rodados</span><b>'+km.toLocaleString("pt-BR")+'</b></div>'+
-    kv("Ganho por km",medias(me).pk)+kv("Ganho por hora",medias(me).ph)+
+    (moto()?kv("Ganho por km",medias(me).pk)+kv("Ganho por hora",medias(me).ph):"")+
     '<div class="kv"><span>Melhor dia</span><b>'+(best?best.split("-")[2]+"/"+best.split("-")[1]+" · "+brl(bv):"—")+'</b></div>';
   $("mstats").innerHTML=st;$("mturnos").innerHTML=turnos(me,"Por turno no mês");
   var ap={};me.forEach(function(e){if(e.t=="ganho"){var n=e.p||"Sem app informado";(ap[n]=ap[n]||[]).push(e)}});
@@ -258,17 +266,29 @@ function render(){
 $("list").onclick=function(ev){var b=ev.target.closest("button");if(!b)return;var id=+b.dataset.id;
   if(b.dataset.ed){var e=S.data.filter(function(x){return x.id==+b.dataset.ed})[0];fim();edit=e.id;setTipo(e.t);$("turno").value=TN[e.s]?e.s:"x";
     var m=Math.round((e.h||0)*60);$("val").value=e.v;$("dt").value=e.d;$("obs").value=e.n;$("km").value=e.k||"";$("hh").value=m?Math.floor(m/60):"";$("mm").value=m%60||"";
-    if(e.t=="gasto")$("cat").value=e.c;else $("plat").value=e.p||"Outro";
+    if(e.t=="gasto")opt($("cat"),e.c);else opt($("plat"),e.p||"Outro");
     document.querySelector('nav [data-v="add"]').click();$("ftit").textContent="Editar lançamento";$("add").textContent="Salvar alteração";$("canc").className="";return}
   if(pend==id){S.data=S.data.filter(function(e){return e.id!=id});pend=null;save()}else pend=id;render()};
 $("gen").onclick=function(){$("bk").value=JSON.stringify(S);$("bk").select();$("bkm").textContent="Backup gerado. Copie o texto acima."};
-$("res").onclick=function(){try{var x=JSON.parse($("bk").value);if(!x||!x.data)throw 0;S=x;save();$("meta").value=S.meta||"";$("bkm").textContent="Dados restaurados ✓";render()}catch(e){$("bkm").textContent="Código inválido."}};
+$("res").onclick=function(){try{var x=JSON.parse($("bk").value);if(!x||!x.data)throw 0;S=x;save();ramo();$("meta").value=S.meta||"";$("bkm").textContent="Dados restaurados ✓";render()}catch(e){$("bkm").textContent="Código inválido."}};
 $("wipe").onclick=function(){if(!wp){wp=true;$("wipe").textContent="Toque de novo para confirmar";return}
-  S={data:[],meta:0};save();wp=false;$("wipe").textContent="Apagar todos os dados";$("meta").value="";render()};
+  S={data:[],meta:0};save();ramo();wp=false;$("wipe").textContent="Apagar todos os dados";$("meta").value="";render()};
 render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 document.querySelector(".atl").onclick=function(e){var b=e.target.closest("button");if(!b)return;var g=b.dataset.go,t=g=="ganho"||g=="gasto";
   document.querySelector('nav [data-v="'+(t?"add":g)+'"]').click();if(t){setTipo(g);$("ftit").scrollIntoView({behavior:"smooth"})}else scrollTo(0,0)};
+var RAMOS={moto:["Motorista de app","App","Ganhos por app",["99Moto","iFood","Outro"],["Combustível","Alimentação","Manutenção","Aluguel do veículo","Lavagem","Outros"]],
+ beleza:["Cabeleireiro / manicure","Serviço","Ganhos por serviço",["Corte","Barba","Escova","Coloração","Manicure","Pedicure","Outro"],["Material","Aluguel","Água e energia","Transporte","Alimentação","Outros"]],
+ venda:["Vendedor","Produto","Vendas por produto",["Churrasco","Lanche","Geladão","Bebida","Outro"],["Ingredientes","Embalagem","Gás e carvão","Ponto ou taxa","Transporte","Outros"]],
+ outro:["Outro ramo","Tipo de venda","Ganhos por tipo",["Serviço","Produto","Outro"],["Material","Aluguel","Transporte","Alimentação","Outros"]]};
+function moto(){return !S.p||S.p=="moto"}
+function opt(el,v){if(![].some.call(el.options,function(o){return o.value==v}))el.add(new Option(v,v));el.value=v}
+function ramo(){var c=RAMOS[S.p]||RAMOS.moto;$("boas").className=RAMOS[S.p]?"hide":"";document.body.classList.toggle("nm",!moto());
+  [["plat",c[3]],["cat",c[4]]].forEach(function(x){$(x[0]).innerHTML="";x[1].forEach(function(v){$(x[0]).add(new Option(v,v))})});
+  $("plab").textContent=c[1];$("apt").textContent=c[2];$("ramo").textContent=S.p=="outro"&&S.pn?S.pn:c[0]}
+$("boas").onclick=function(e){var b=e.target.closest("button");if(!b)return;S.p=b.dataset.p;S.pn=S.p=="outro"?$("outro").value.trim():"";save();ramo();render()};
+$("troca").onclick=function(){$("boas").className=""};
+ramo();render();
 </script>
 </body>
 </html>
